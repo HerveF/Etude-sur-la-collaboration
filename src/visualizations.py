@@ -12,6 +12,7 @@ import json
 from scipy.stats import chi2_contingency
 from matplotlib.colors import to_rgb
 import streamlit as st
+from matplotlib.lines import Line2D
 
 ### Initialisation des 
 root_path = os.path.join("..")
@@ -355,7 +356,7 @@ def heat_v(cramers_v_matrix, folder='None', file_name='None', streamlit_plot=Fal
         Return : affiche la heatmap
     """
     # --- Génération de la Heatmap pour le V de Cramér ---
-    fig, ax = plt.figure(figsize=(12, 10)) # Ajustez la taille pour une meilleure lisibilité
+    fig, ax = plt.subplots(figsize=(12, 10)) # Ajustez la taille pour une meilleure lisibilité
     ax = sns.heatmap(
         cramers_v_matrix,
         annot=True,        # Afficher les valeurs dans les cellules
@@ -394,7 +395,7 @@ def heat_chi2(chi2_pvalue_matrix, folder='None', file_name='None', streamlit_plo
         Return : affiche la heatmap
     """
     # --- Génération de la Heatmap pour les p-valeurs du Chi-2 ---
-    fig, ax = plt.figure(figsize=(12, 10)) # Ajustez la taille
+    fig, ax = plt.subplots(figsize=(12, 10)) # Ajustez la taille
     ax = sns.heatmap(
         chi2_pvalue_matrix,
         annot=True,        # Afficher les valeurs
@@ -661,5 +662,82 @@ def barv(data:pd.DataFrame, col1:str, col2:str,palette='muted', refCol=refColonn
     print("\nLe diagramme en barres sectionnées a été généré avec succès.")
 
     return None
+
+
+# =====================
+# === FACTOR MAPS  ====
+# =====================
+
+def plot_plan2(ax1: int, ax2: int, cos2: pd.DataFrame, coords: pd.DataFrame, axis_labels: tuple[str,str],  inertia: list[float],
+            sup_cos: pd.DataFrame|None=None, sup_coord: pd.DataFrame|None=None, cos2_threshold: float = 0.2,folder='None', streamlit=False):
+    """
+        Plots a factor map of the axis ax1 et ax2. Only well represented factors (Factors with cos2 > cos2_theshold) are plotted.
+        Args:
+            ax1, ax2: (int) axis to be plotted
+            cos2, Coord (pd.DataFrame) : respectively cos2 and coordinates of the factors
+            inertia ([float]): inertia per axis in percentage
+            sup_cos, sup_coord (pd.DataFrame) : respectively cos2 and coordinates of the supplementory factors.
+            axis_labels(str,str) : a set containing the axis names in the tables 
+                None if there is no supplementory factors
+            cos2_threshold (float) : cos2 limit to represent a factor on the plan
+            folder (str) : The folder where the ploted plan will be saved
+            streamlit (bool) : indicates wether the function is called by a streamlit app or not 
+
+        Returns:
+            None
+    """
+    if ax1 == ax2:
+        return
+    if ax1 < 1 or ax2 < 1:
+        return
+
+    if not axis_labels.exists:
+        label1, label2 = f"Axe {ax1}", f"Axe {ax2}"
+
+    # Garder les modalités bien représentées sur AU MOINS un des deux axes
+    mask = (cos2[label1] >= cos2_threshold) | (cos2[label2] >= cos2_threshold)
+    coords = coords.loc[mask, [label1, label2]]
+
+    fig, ax = plt.subplots(figsize=(10, 10))
+    ax.scatter(coords[label1], coords[label2])
+    for name, row in coords.iterrows():
+        ax.text(row[label1], row[label2], name, fontsize=8)
+
+    # VarSup (barycentres)
+    if not sup_coord.empty:
+        sup_mask = (sup_cos[label1] >= cos2_threshold) | (sup_cos[label2] >= cos2_threshold)
+        coords_sup = sup_coord.loc[sup_mask, [label1, label2]]
+        ax.scatter(coords_sup[label1], coords_sup[label2], marker='^')
+        for name, row in coords_sup.iterrows():
+            ax.text(row[label1], row[label2], name, fontsize=8)
+
+
+    ax.axhline(0, lw=1)
+    ax.axvline(0, lw=1)
+    ax.set_xlabel(f"{label1} ({inertia[ax1-1]:.2f}%)")
+    ax.set_ylabel(f"{label2} ({inertia[ax2-1]:.2f}%)")
+    ax.set_title(f"Plan factoriel {ax1}-{ax2} (modalités bien représentées - prince)")
+
+    try:
+        
+        handles = [Line2D([0],[0], marker='o', linestyle='None', label='Modalités actives')]
+        if not sup_coord.empty:
+            handles.append(Line2D([0],[0], marker='^', linestyle='None', label='VarSup (barycentres)'))
+        ax.legend(handles=handles, loc='best')
+    except Exception:
+        pass
+
+    plt.tight_layout()
+
+    # on enregistre le graphique si indiqué
+    if folder !='None':
+        os.makedirs(folder,exist_ok=True)
+        plt.savefig(os.path.join(folder,f"ACM - {label1} vs {label2} - bis.png"))
+    
+    if streamlit:
+        st.pyplot(fig)
+    else:
+        plt.show()
+
 
 

@@ -29,11 +29,21 @@ import sys
 ##-- On instancie les dossiers où se trouve les données
 
 root_path = os.path.join(os.getcwd())
-#print(root_path)
 
+# On ajuste le rooth working directory selon la plateforme. 
+# Ceci évite des soucis de compatibilité entre le déploiement local et le déploiement sur streamlit
+if root_path.split("\\")[-1] == "src":
+    root_path = os.path.join(root_path,"..")
+#print(root_path)
 folder_processed = os.path.abspath(os.path.join(root_path,"data","processed"))
 #print(folder_processed)
 
+#base_path = os.path.dirname(os.path.abspath('app_collaboration_equipe.py'))
+#print(base_path)
+#root_path = os.path.dirname(base_path)
+#print(root_path)
+#folder_processed = os.path.join(root_path, "data", "processed")
+#print(folder_processed)
 
 
 ### ============================================================================================ ###
