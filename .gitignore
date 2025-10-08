@@ -1,0 +1,42 @@
+# ---- Python ----
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pdb
+*.egg-info/
+.dist/
+build/
+pip-wheel-metadata/
+.python-version
+
+# Notebooks
+.ipynb_checkpoints/
+
+# ---- Virtual envs & local config ----
+.venv/
+.env
+.env.*
+.venv*/
+.ptyhon_env/
+
+# ---- VS Code ----
+.vscode/
+.history/
+
+# ---- Data & artifacts (keep raw/large out of Git) ----
+data/raw/
+
+
+# ---- Logs & cache ----
+logs/
+*.log
+*.tmp
+*.cache/
+.cache/
+__cache__/
+
+# ---- OS files ----
+.DS_Store
+Thumbs.db
+desktop.ini
